@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Bibliometric Analysis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+<style>
+:root {
+    --primary: #2879d0;
+    --primary-light: #eaf3ff;
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --text: #202936;
+    --muted: #788391;
+    --border: #e6e9ee;
+    --sidebar: 245px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.app {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    width: var(--sidebar);
+    background: #fff;
+    border-right: 1px solid var(--border);
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+}
+
+.brand {
+    padding: 25px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand h2 {
+    font-size: 19px;
+    color: var(--primary);
+}
+
+.brand p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.nav-title {
+    font-size: 11px;
+    color: #a0a8b3;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 24px 20px 10px;
+}
+
+.nav {
+    padding: 0 12px;
+}
+
+.nav button {
+    width: 100%;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: #657080;
+    text-align: left;
+    margin-bottom: 5px;
+    font-size: 13px;
+    transition: .2s;
+}
+
+.nav button:hover {
+    background: #f2f6fb;
+    color: var(--primary);
+}
+
+.nav button.active {
+    color: var(--primary);
+    background: var(--primary-light);
+    font-weight: bold;
+}
+
+.nav-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 17px;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding: 18px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* MAIN */
+
+.main {
+    margin-left: var(--sidebar);
+    width: calc(100% - var(--sidebar));
+    min-height: 100vh;
+}
+
+.topbar {
+    height: 75px;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 28px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.topbar h1 {
+    font-size: 20px;
+}
+
+.topbar p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.status {
+    font-size: 12px;
+    color: #169b69;
+    background: #e9f8f1;
+    padding: 8px 12px;
+    border-radius: 20px;
+}
+
+.content {
+    padding: 25px 28px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.page-heading {
+    margin-bottom: 20px;
+}
+
+.page-heading h2 {
+    font-size: 19px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+/* UPLOAD */
+
+.upload-wrapper {
+    max-width: 850px;
+    margin: 50px auto;
+}
+
+.upload-card {
+    background: white;
+    padding: 30px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+
+.upload-card h3 {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.upload-card p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.file-input {
+    border: 2px dashed #cbd6e4;
+    padding: 30px 15px;
+    text-align: center;
+    border-radius: 9px;
+    background: #fafcff;
+}
+
+.file-input input {
+    max-width: 100%;
+    margin-top: 15px;
+}
+
+.primary-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 13px 22px;
+    font-weight: bold;
+}
+
+.primary-btn:hover {
+    background: #1765b7;
+}
+
+.primary-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.upload-actions {
+    text-align: right;
+}
+
+.error-message {
+    background: #fff0f0;
+    border: 1px solid #ffd0d0;
+    color: #c0392b;
+    padding: 14px;
+    border-radius: 7px;
+    margin-bottom: 15px;
+    display: none;
+    font-size: 13px;
+}
+
+.loading {
+    display: none;
+    text-align: center;
+    padding: 25px;
+}
+
+.spinner {
+    width: 35px;
+    height: 35px;
+    border: 4px solid #e3eaf3;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin: 0 auto 15px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* STATISTICS */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px 16px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 25px;
+    margin-bottom: 7px;
+}
+
+.stat-card span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.grid-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 18px;
+    min-width: 0;
+}
+
+.card h3 {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.card-description {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+.chart-container {
+    position: relative;
+    height: 320px;
+}
+
+/* NETWORK */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 15px;
+}
+
+.toolbar label {
+    font-size: 12px;
+    color: #697586;
+}
+
+.toolbar input[type="search"] {
+    width: 230px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    outline: none;
+}
+
+.toolbar input[type="range"] {
+    vertical-align: middle;
+    accent-color: var(--primary);
+}
+
+.network-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 16px;
+}
+
+.network-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.network {
+    height: 650px;
+    width: 100%;
+}
+
+.info-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    height: fit-content;
+    min-height: 220px;
+}
+
+.info-card h3 {
+    font-size: 14px;
+    margin-bottom: 14px;
+}
+
+.info-card p {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+.metric {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+}
+
+.metric strong {
+    color: var(--primary);
+}
+
+/* TABLE */
+
+.table-search {
+    width: 260px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    margin-bottom: 15px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+    max-height: 650px;
+    overflow-y: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+    min-width: 850px;
+}
+
+th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 13px 10px;
+    text-align: left;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    color: #657080;
+    cursor: pointer;
+}
+
+tr:hover td {
+    background: #fafcff;
+}
+
+.ref-title {
+    color: var(--muted);
+    display: block;
+    margin-top: 5px;
+    line-height: 1.5;
+}
+
+.bar {
+    display: inline-block;
+    height: 9px;
+    background: var(--primary);
+    border-radius: 4px;
+    margin-right: 8px;
+}
+
+.empty-state {
+    color: var(--muted);
+    text-align: center;
+    padding: 35px;
+    font-size: 13px;
+}
+
+@media(max-width: 1200px) {
+    .stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .network-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 750px) {
+    :root {
+        --sidebar: 65px;
+    }
+
+    .brand {
+        padding: 20px 5px;
+        text-align: center;
+    }
+
+    .brand h2 {
+        font-size: 10px;
+    }
+
+    .brand p,
+    .nav-title,
+    .nav-text,
+    .sidebar-bottom {
+        display: none;
+    }
+
+    .nav {
+        padding: 10px 5px;
+    }
+
+    .nav button {
+        justify-content: center;
+        padding: 14px 3px;
+    }
+
+    .content {
+        padding: 15px;
+    }
+
+    .topbar {
+        padding: 0 15px;
+    }
+
+    .topbar h1 {
+        font-size: 15px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid-two {
+        grid-template-columns: 1fr;
+    }
+
+    .network {
+        height: 500px;
+    }
+}
+
+/* ========================================
+   GUIDE EKSTRAKSI JURNAL
+======================================== */
+
+.guide-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 24px;
+    margin: 22px 0 26px;
+    background: #ffffff;
+    border: 1px solid #e5eaf0;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+/* Ikon panduan */
+.guide-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 46px;
+    height: 46px;
+
+    background: #eef2ff;
+    border: 1px solid #e0e7ff;
+    border-radius: 12px;
+
+    font-size: 22px;
+}
+
+/* Konten panduan */
+.guide-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.guide-content h3 {
+    margin: 0 0 12px;
+    color: #1e293b;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.guide-content p {
+    margin: 0 0 10px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.8;
+}
+
+/* Tombol tautan panduan */
+.guide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    margin-top: 7px;
+    padding: 10px 15px;
+
+    background: #f1f5ff;
+    border: 1px solid #dbe4ff;
+    border-radius: 8px;
+
+    color: #4359c7;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.guide-link:hover {
+    background: #e5ebff;
+    border-color: #c7d2fe;
+    color: #3345a5;
+    transform: translateY(-1px);
+}
+
+/* Responsif untuk layar kecil */
+@media (max-width: 600px) {
+    .guide-card {
+        gap: 12px;
+        padding: 17px;
+        margin: 18px 0 22px;
+    }
+
+    .guide-icon {
+        width: 38px;
+        height: 38px;
+        font-size: 19px;
+    }
+
+    .guide-content h3 {
+        font-size: 15px;
+    }
+
+    .guide-content p {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .guide-link {
+        font-size: 12px;
+        padding: 9px 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar">
+
+    <div class="brand">
+        <h2>BioMetric</h2>
+        <p>Bibliometric Analysis</p>
+    </div>
+
+    <div class="nav-title">Workspace</div>
+
+    <nav class="nav">
+
+        <button class="active" data-page="upload">
+            <span class="nav-icon">⇧</span>
+            <span class="nav-text">Upload Data</span>
+        </button>
+
+        <button data-page="summary">
+            <span class="nav-icon">▦</span>
+            <span class="nav-text">Ringkasan Ko-sitasi</span>
+        </button>
+
+        <button data-page="kos">
+            <span class="nav-icon">◎</span>
+            <span class="nav-text">Peta Ko-sitasi</span>
+        </button>
+
+        <button data-page="sit">
+            <span class="nav-icon">↗</span>
+            <span class="nav-text">Jaringan Sitasi</span>
+        </button>
+
+        <button data-page="kop">
+            <span class="nav-icon">⌘</span>
+            <span class="nav-text">Kopling Bibliografis</span>
+        </button>
+
+        <button data-page="table">
+            <span class="nav-icon">▤</span>
+            <span class="nav-text">Tabel</span>
+        </button>
+
+        <button data-page="keywords">
+            <span class="nav-icon">#</span>
+            <span class="nav-text">Ko-kata Kunci</span>
+        </button>
+
+        <button data-page="authors">
+            <span class="nav-icon">♙</span>
+            <span class="nav-text">Ko-penulisan</span>
+        </button>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+        Bibliometric Analysis<br>
+        Powered by Python & NetworkX
+    </div>
+
+</aside>
+
+<!-- MAIN -->
+
+<main class="main">
+
+<header class="topbar">
+
+    <div>
+        <h1 id="pageTitle">Upload Data</h1>
+        <p id="pageSubtitle">Unggah dataset untuk memulai analisis</p>
+    </div>
+
+    <div class="status" id="status">
+        ● Menunggu data
+    </div>
+
+</header>
+
+<div class="content">
+
+<!-- =========================================
+     UPLOAD PAGE
+========================================= -->
+
+
+<section class="page active" id="page-upload">
+
+    <div class="upload-wrapper">
+
+        <div class="page-heading">
+            <h2>Mulai Analisis Bibliometrik</h2>
+
+            <p>
+                Masukkan file metadata dan referensi hasil
+                proses SLR untuk membangun jaringan bibliometrik.
+            </p>
+        </div>
+
+        <!-- Panduan Ekstraksi Jurnal -->
+        <div class="guide-card">
+
+            <div class="guide-icon">
+                📖
+            </div>
+
+            <div class="guide-content">
+                <h3>Bagaimana Cara Ekstraksi Jurnal?</h3>
+
+                <p>
+                    Sebelum memulai analisis bibliometrik,
+                    pastikan Anda telah melakukan ekstraksi jurnal
+                    dan menyiapkan file metadata serta referensi
+                    paper yang diperlukan.
+                </p>
+
+                <p>
+                    Ikuti panduan langkah demi langkah untuk
+                    mempelajari proses crawling, pengumpulan
+                    metadata, dan ekstraksi referensi jurnal.
+                </p>
+
+                <a
+                    href="https://javiernindis1.github.io/PPW/Jourrnal_Crawling.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="guide-link"
+                >
+                    Baca Panduan Ekstraksi Jurnal →
+                </a>
+            </div>
+
+        </div>
+
+        <div class="error-message" id="error"></div>
+
+        <!-- Upload Metadata -->
+        <div class="upload-card">
+
+            <h3>01. Metadata Paper</h3>
+
+            <p>
+                Upload file 05_terinklusi.csv atau
+                04_metadata_lengkap.csv.
+            </p>
+
+            <div class="file-input">
+
+                <div>📄 File Metadata</div>
+
+                <input
+                    type="file"
+                    id="metadataFile"
+                    accept=".csv"
+                >
+
+            </div>
+
+        </div>
+
+        <!-- Upload Referensi -->
+        <div class="upload-card">
+
+            <h3>02. Referensi Paper</h3>
+
+            <p>
+                Upload file 06_studi_referensi.csv.
+            </p>
+
+            <div class="file-input">
+
+                <div>📚 File Referensi</div>
+
+                <input
+                    type="file"
+                    id="referencesFile"
+                    accept=".csv"
+                >
+
+            </div>
+
+        </div>
+
+        <!-- Tombol Analisis -->
+        <div class="upload-actions">
+
+            <button
+                class="primary-btn"
+                id="processBtn"
+                onclick="processFiles()"
+            >
+                Mulai Analisis →
+            </button>
+
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+
+            <div class="spinner"></div>
+
+            <strong>
+                Memproses data bibliometrik...
+            </strong>
+
+            <p style="color:#788391;font-size:12px;margin-top:8px">
+                Membentuk matriks, menghitung jaringan,
+                dan mendeteksi klaster.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================================
+     SUMMARY PAGE
+========================================= -->
+
+<section class="page" id="page-summary">
+
+    <div class="page-heading">
+        <h2>Ringkasan Ko-sitasi</h2>
+        <p id="summaryDate">Statistik dataset</p>
+    </div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <strong id="statPapers">0</strong>
+            <span>Total paper</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="statReferenced">0</strong>
+            <span>Paper dengan referensi</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="statCitations">0</strong>
+            <span>Total sitasi keluar</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="statUnique">0</strong>
+            <span>Referensi unik</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="statRepeated">0</strong>
+            <span>Referensi dikutip ≥ 2x</span>
+        </div>
+
+        <div class="stat-card">
+            <strong id="statPairs">0</strong>
+            <span>Pasangan ko-sitasi</span>
+        </div>
+
+    </div>
+
+    <div class="grid-two">
+
+        <div class="card">
+
+            <h3>Referensi Paling Sering Dikutip</h3>
+
+            <p class="card-description">
+                Jumlah paper korpus yang mengutip referensi.
+            </p>
+
+            <div class="chart-container">
+                <canvas id="topRefsChart"></canvas>
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>Distribusi Publikasi</h3>
+
+            <p class="card-description">
+                Distribusi paper berdasarkan tahun publikasi.
+            </p>
+
+            <div class="chart-container">
+                <canvas id="yearChart"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <h3>Jurnal Paling Banyak Digunakan</h3>
+
+        <div class="chart-container">
+            <canvas id="journalChart"></canvas>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     KOSITASI PAGE
+========================================= -->
+
+<section class="page" id="page-kos">
+
+    <div class="page-heading">
+        <h2>Peta Ko-sitasi</h2>
+
+        <p>
+            Hubungan referensi yang sering dikutip secara
+            bersamaan oleh paper dalam korpus.
+        </p>
+    </div>
+
+    <div class="toolbar">
+
+        <label>
+            Ko-sitasi minimum:
+            <input
+                type="range"
+                id="kosMin"
+                min="1"
+                max="20"
+                value="2"
+            >
+            <strong id="kosMinValue">2</strong>
+        </label>
+
+        <label>
+            <input type="checkbox" id="kosLabels" checked>
+            Tampilkan label
+        </label>
+
+        <input
+            type="search"
+            id="kosSearch"
+            placeholder="Cari penulis / judul referensi..."
+        >
+
+    </div>
+
+    <div class="network-layout">
+
+        <div class="network-card">
+            <div class="network" id="kosNetwork"></div>
+        </div>
+
+        <aside class="info-card">
+
+            <h3>Informasi Jaringan</h3>
+
+            <p>
+                Klik simpul untuk melihat informasi referensi
+                dan hubungan ko-sitasinya.
+            </p>
+
+            <div id="kosInfo">
+                <div class="empty-state">
+                    Belum ada simpul dipilih.
+                </div>
+            </div>
+
+            <div class="metric">
+                <span>Modularity</span>
+                <strong id="kosMod">0</strong>
+            </div>
+
+            <div class="metric">
+                <span>Density</span>
+                <strong id="kosDensity">0</strong>
+            </div>
+
+        </aside>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     SITASI PAGE
+========================================= -->
+
+<section class="page" id="page-sit">
+
+    <div class="page-heading">
+
+        <h2>Jaringan Sitasi</h2>
+
+        <p>
+            Hubungan sitasi langsung antara paper dalam
+            korpus dan referensi eksternal.
+        </p>
+
+    </div>
+
+    <div class="toolbar">
+
+        <label>
+            <input type="checkbox" id="sitLabels" checked>
+            Tampilkan label
+        </label>
+
+        <label>
+            <input type="checkbox" id="sitInternal" checked>
+            Hanya sitasi antar paper korpus
+        </label>
+
+        <input
+            type="search"
+            id="sitSearch"
+            placeholder="Cari judul / penulis..."
+        >
+
+    </div>
+
+    <div class="network-layout">
+
+        <div class="network-card">
+            <div class="network" id="sitNetwork"></div>
+        </div>
+
+        <aside class="info-card">
+
+            <h3>Informasi Jaringan Sitasi</h3>
+
+            <p>
+                Simpul biru = paper korpus.
+                Simpul oranye = referensi eksternal.
+                Garis menunjukkan hubungan sitasi.
+            </p>
+
+            <div id="sitInfo">
+                <div class="empty-state">
+                    Klik simpul untuk melihat informasi.
+                </div>
+            </div>
+
+        </aside>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     KOPLING PAGE
+========================================= -->
+
+<section class="page" id="page-kop">
+
+    <div class="page-heading">
+
+        <h2>Kopling Bibliografis</h2>
+
+        <p>
+            Hubungan paper yang memiliki referensi
+            yang sama.
+        </p>
+
+    </div>
+
+    <div class="toolbar">
+
+        <label>
+            Referensi bersama minimum:
+            <input
+                type="range"
+                id="kopMin"
+                min="1"
+                max="20"
+                value="3"
+            >
+            <strong id="kopMinValue">3</strong>
+        </label>
+
+        <label>
+            <input type="checkbox" id="kopLabels">
+            Tampilkan label
+        </label>
+
+        <input
+            type="search"
+            id="kopSearch"
+            placeholder="Cari judul / penulis..."
+        >
+
+    </div>
+
+    <div class="network-layout">
+
+        <div class="network-card">
+            <div class="network" id="kopNetwork"></div>
+        </div>
+
+        <aside class="info-card">
+
+            <h3>Informasi Kopling</h3>
+
+            <p>
+                Dua paper terhubung jika memiliki
+                referensi yang sama.
+            </p>
+
+            <div id="kopInfo">
+                <div class="empty-state">
+                    Klik simpul untuk melihat paper.
+                </div>
+            </div>
+
+            <div class="metric">
+                <span>Modularity</span>
+                <strong id="kopMod">0</strong>
+            </div>
+
+            <div class="metric">
+                <span>Density</span>
+                <strong id="kopDensity">0</strong>
+            </div>
+
+        </aside>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     TABLE PAGE
+========================================= -->
+
+<section class="page" id="page-table">
+
+    <div class="page-heading">
+
+        <h2>Tabel Pasangan Ko-sitasi</h2>
+
+        <p>
+            Maksimal 500 pasangan dengan nilai
+            ko-sitasi dan cosine similarity.
+        </p>
+
+    </div>
+
+    <div class="card">
+
+        <input
+            type="search"
+            class="table-search"
+            id="tableSearch"
+            placeholder="Cari referensi..."
+        >
+
+        <div class="table-scroll">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('index')">#</th>
+                        <th onclick="sortTable('a')">Referensi A</th>
+                        <th onclick="sortTable('b')">Referensi B</th>
+                        <th onclick="sortTable('weight')">Ko-sitasi</th>
+                        <th onclick="sortTable('cosine')">Cosine</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tableBody">
+
+                    <tr>
+                        <td colspan="5" class="empty-state">
+                            Belum ada data.
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     KEYWORDS PAGE
+========================================= -->
+
+<section class="page" id="page-keywords">
+
+    <div class="page-heading">
+        <h2>Ko-kata Kunci</h2>
+        <p>Hubungan kata kunci yang muncul bersama dalam paper.</p>
+    </div>
+
+    <div class="toolbar">
+
+        <input
+            type="search"
+            id="kwSearch"
+            placeholder="Cari kata kunci..."
+        >
+
+    </div>
+
+    <div class="network-layout">
+
+        <div class="network-card">
+            <div class="network" id="kwNetwork"></div>
+        </div>
+
+        <aside class="info-card">
+            <h3>Informasi Kata Kunci</h3>
+            <div id="kwInfo">Klik simpul untuk melihat informasi.</div>
+        </aside>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     AUTHORS PAGE
+========================================= -->
+
+<section class="page" id="page-authors">
+
+    <div class="page-heading">
+        <h2>Ko-penulisan</h2>
+        <p>Jaringan kolaborasi penulis berdasarkan paper.</p>
+    </div>
+
+    <div class="toolbar">
+
+        <input
+            type="search"
+            id="auSearch"
+            placeholder="Cari nama penulis..."
+        >
+
+    </div>
+
+    <div class="network-layout">
+
+        <div class="network-card">
+            <div class="network" id="auNetwork"></div>
+        </div>
+
+        <aside class="info-card">
+            <h3>Informasi Penulis</h3>
+            <div id="auInfo">Klik simpul untuk melihat informasi.</div>
+        </aside>
+
+    </div>
+
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+
+// =====================================================
+// GLOBAL DATA
+// =====================================================
+
+let DATA = null;
+
+const networks = {};
+const charts = {};
+
+let tableRows = [];
+let sortKey = "weight";
+let sortDirection = -1;
+
+const clusterColors = [
+    "#2879d0",
+    "#ed7d31",
+    "#12ad91",
+    "#e7a800",
+    "#9254de",
+    "#e65c83",
+    "#64748b",
+    "#20a4a0",
+    "#b58a31",
+    "#7a9e35"
+];
+
+// =====================================================
+// NAVIGATION
+// =====================================================
+
+const pageTitles = {
+    upload: "Upload Data",
+    summary: "Ringkasan Ko-sitasi",
+    kos: "Peta Ko-sitasi",
+    sit: "Jaringan Sitasi",
+    kop: "Kopling Bibliografis",
+    table: "Tabel Pasangan Ko-sitasi",
+    keywords: "Ko-kata Kunci",
+    authors: "Ko-penulisan"
+};
+
+document.querySelectorAll(".nav button").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        const page = button.dataset.page;
+
+        if (page !== "upload" && !DATA) {
+            alert("Silakan upload data terlebih dahulu.");
+            return;
+        }
+
+        document.querySelectorAll(".nav button")
+            .forEach(b => b.classList.remove("active"));
+
+        button.classList.add("active");
+
+        document.querySelectorAll(".page")
+            .forEach(p => p.classList.remove("active"));
+
+        document.getElementById("page-" + page)
+            .classList.add("active");
+
+        document.getElementById("pageTitle").textContent =
+            pageTitles[page];
+
+        if (DATA) {
+
+            if (page === "kos") renderNetwork("kos");
+            if (page === "sit") renderNetwork("sit");
+            if (page === "kop") renderNetwork("kop");
+            if (page === "keywords") renderNetwork("kw");
+            if (page === "authors") renderNetwork("au");
+
+        }
+
+    });
+
+});
+
+// =====================================================
+// UPLOAD DAN PEMROSESAN
+// =====================================================
+
+async function processFiles() {
+
+    const metadata = document.getElementById("metadataFile").files[0];
+    const references = document.getElementById("referencesFile").files[0];
+
+    const error = document.getElementById("error");
+    const loading = document.getElementById("loading");
+    const button = document.getElementById("processBtn");
+
+    error.style.display = "none";
+
+    if (!metadata || !references) {
+
+        error.textContent =
+            "Silakan pilih kedua file CSV terlebih dahulu.";
+
+        error.style.display = "block";
+
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("metadata", metadata);
+    formData.append("references", references);
+
+    button.disabled = true;
+    loading.style.display = "block";
+
+    try {
+
+        // URL dihitung dari alamat halaman, jadi tetap benar di balik
+        // reverse proxy dengan prefix (mis. /journal-crawling) tanpa header.
+        const basePath = window.location.pathname.replace(/\/+$/, "");
+        const apiUrl = basePath + "/api/process";
+
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            body: formData
+        });
+
+        const rawText = await response.text();
+        let result;
+        try {
+            result = JSON.parse(rawText);
+        } catch (parseErr) {
+            throw new Error(
+                "Server mengembalikan HTML, bukan JSON. " +
+                "URL: " + apiUrl + " | HTTP " + response.status +
+                " " + response.statusText
+            );
+        }
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "Pemrosesan gagal.");
+        }
+
+        DATA = result.data;
+
+        originalSit = JSON.parse(JSON.stringify(DATA.sit));
+
+        renderSummary();
+        renderTable();
+
+        document.getElementById("status").textContent =
+            "● Data berhasil diproses";
+
+        document.getElementById("summaryDate").textContent =
+            "Diproses pada " + DATA.sum.date;
+
+        openPage("summary");
+
+    } catch (e) {
+
+        error.textContent = e.message;
+        error.style.display = "block";
+
+    } finally {
+
+        loading.style.display = "none";
+        button.disabled = false;
+
+    }
+
+}
+
+function openPage(page) {
+
+    document.querySelectorAll(".nav button")
+        .forEach(b => b.classList.remove("active"));
+
+    document.querySelector(
+        `.nav button[data-page="${page}"]`
+    ).classList.add("active");
+
+    document.querySelectorAll(".page")
+        .forEach(p => p.classList.remove("active"));
+
+    document.getElementById("page-" + page)
+        .classList.add("active");
+
+    document.getElementById("pageTitle").textContent =
+        pageTitles[page];
+
+}
+
+// =====================================================
+// SUMMARY
+// =====================================================
+
+function renderSummary() {
+
+    const s = DATA.sum;
+
+    document.getElementById("statPapers").textContent = s.n.toLocaleString("id-ID");
+
+    document.getElementById("statReferenced").textContent = s.nref.toLocaleString("id-ID");
+
+    document.getElementById("statCitations").textContent = s.tot.toLocaleString("id-ID");
+
+    document.getElementById("statUnique").textContent = s.uniq.toLocaleString("id-ID");
+
+    document.getElementById("statRepeated").textContent = s.k2.toLocaleString("id-ID");
+
+    document.getElementById("statPairs").textContent = s.pairs.toLocaleString("id-ID");
+
+    const labels = s.toprefs.map(x => x.label);
+    const values = s.toprefs.map(x => x.count);
+
+    createChart("topRefsChart", "bar", {
+        labels,
+        datasets: [{
+            label: "Jumlah sitasi",
+            data: values,
+            backgroundColor: "#2879d0",
+            borderRadius: 4
+        }]
+    }, {
+        indexAxis: "y",
+        plugins: {
+            legend: { display: false }
+        },
+        maintainAspectRatio: false,
+        scales: {
+            x: { beginAtZero: true }
+        }
+    });
+
+    const years = Object.keys(s.year);
+    const yearValues = Object.values(s.year);
+
+    createChart("yearChart", "line", {
+        labels: years,
+        datasets: [{
+            label: "Paper",
+            data: yearValues,
+            borderColor: "#2879d0",
+            backgroundColor: "rgba(40,121,208,.12)",
+            fill: true,
+            tension: .3
+        }]
+    }, {
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        }
+    });
+
+    createChart("journalChart", "bar", {
+        labels: Object.keys(s.jr),
+        datasets: [{
+            label: "Jumlah paper",
+            data: Object.values(s.jr),
+            backgroundColor: "#2879d0",
+            borderRadius: 4
+        }]
+    }, {
+        indexAxis: "y",
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false }
+        }
+    });
+
+}
+
+function createChart(id, type, data, options) {
+
+    if (charts[id]) {
+        charts[id].destroy();
+    }
+
+    charts[id] = new Chart(
+        document.getElementById(id),
+        {
+            type,
+            data,
+            options: {
+                responsive: true,
+                ...options
+            }
+        }
+    );
+
+}
+
+// =====================================================
+// NETWORK
+// =====================================================
+
+const networkConfig = {
+
+    kos: {
+        element: "kosNetwork",
+        data: "kos",
+        search: "kosSearch",
+        labels: "kosLabels",
+        info: "kosInfo",
+        minimum: "kosMin",
+        minimumValue: "kosMinValue",
+        minimumDefault: 2,
+        mod: "kosMod",
+        density: "kosDensity",
+        mode: "reference"
+    },
+
+    sit: {
+        element: "sitNetwork",
+        data: "sit",
+        search: "sitSearch",
+        labels: "sitLabels",
+        info: "sitInfo",
+        mode: "citation"
+    },
+
+    kop: {
+        element: "kopNetwork",
+        data: "kop",
+        search: "kopSearch",
+        labels: "kopLabels",
+        info: "kopInfo",
+        minimum: "kopMin",
+        minimumValue: "kopMinValue",
+        minimumDefault: 3,
+        mod: "kopMod",
+        density: "kopDensity",
+        mode: "paper"
+    },
+
+    kw: {
+        element: "kwNetwork",
+        data: "kw",
+        search: "kwSearch",
+        info: "kwInfo",
+        mode: "keyword"
+    },
+
+    au: {
+        element: "auNetwork",
+        data: "au",
+        search: "auSearch",
+        info: "auInfo",
+        mode: "author"
+    }
+
+};
+
+function renderNetwork(type) {
+
+    const cfg = networkConfig[type];
+
+    if (!DATA || !cfg) return;
+
+    const source = DATA[cfg.data];
+
+    if (!source) return;
+
+    if (cfg.mod) {
+        document.getElementById(cfg.mod).textContent =
+            source.mod;
+    }
+
+    if (cfg.density) {
+        document.getElementById(cfg.density).textContent =
+            source.dens;
+    }
+
+    if (!source.nodes.length) {
+
+        const element = document.getElementById(cfg.element);
+
+        element.innerHTML =
+            '<div class="empty-state">Tidak ditemukan hubungan jaringan. Coba turunkan nilai minimum atau periksa data.</div>';
+
+        return;
+    }
+
+    const min = cfg.minimum
+        ? Number(document.getElementById(cfg.minimum).value)
+        : 1;
+
+    const query = cfg.search
+        ? document.getElementById(cfg.search).value.toLowerCase()
+        : "";
+
+    const labels = cfg.labels
+        ? document.getElementById(cfg.labels).checked
+        : true;
+
+    const filteredNodes = source.nodes.filter(node => {
+
+        const matched =
+            (node.l + " " + node.t).toLowerCase().includes(query);
+
+        const validWeight =
+            type === "kos" || type === "kop"
+                ? node.w >= min
+                : true;
+
+        return matched && validWeight;
+
+    });
+
+    const allowed = new Set(
+        filteredNodes.map(n => n.id)
+    );
+
+    const filteredEdges = source.edges.filter(edge => {
+
+        return (
+            allowed.has(edge[0]) &&
+            allowed.has(edge[1]) &&
+            edge[2] >= min
+        );
+
+    });
+
+    const nodes = filteredNodes.map(node => {
+
+        let color = clusterColors[
+            node.c % clusterColors.length
+        ];
+
+        if (cfg.mode === "citation") {
+
+            color = node.y === 0
+                ? "#ed7d31"
+                : "#2879d0";
+
+        }
+
+        return {
+
+            id: node.id,
+
+            label: labels ? node.l : "",
+
+            title:
+                "<b>" + escapeHTML(node.l) + "</b><br>" +
+                escapeHTML(node.t),
+
+            value: Math.max(2, Math.sqrt(node.w) * 3),
+
+            color: {
+                background: color,
+                border: color,
+                highlight: {
+                    background: "#f0b429",
+                    border: "#d99b00"
+                }
+            },
+
+            font: {
+                size: 12,
+                face: "Arial",
+                color: "#263238"
+            },
+
+            borderWidth: 1
+
+        };
+
+    });
+
+    const edges = filteredEdges.map((edge, index) => {
+
+        return {
+
+            id: index,
+
+            from: edge[0],
+            to: edge[1],
+
+            value: edge[2],
+
+            width: Math.max(1, Math.sqrt(edge[2]) * .7),
+
+            color: {
+                color: "#aeb8c4",
+                highlight: "#2879d0",
+                opacity: .65
+            },
+
+            smooth: {
+                enabled: false
+            }
+
+        };
+
+    });
+
+    const container = document.getElementById(cfg.element);
+
+    container.innerHTML = "";
+
+    const nodesData = new vis.DataSet(nodes);
+    const edgesData = new vis.DataSet(edges);
+
+    const network = new vis.Network(
+        container,
+        {
+            nodes: nodesData,
+            edges: edgesData
+        },
+        {
+
+            physics: {
+
+                enabled: true,
+
+                barnesHut: {
+                    gravitationalConstant: -3500,
+                    centralGravity: .25,
+                    springLength: 130,
+                    springConstant: .035,
+                    damping: .15
+                },
+
+                stabilization: {
+                    iterations: 180,
+                    fit: true
+                }
+
+            },
+
+            interaction: {
+                hover: true,
+                tooltipDelay: 150,
+                navigationButtons: true,
+                keyboard: true
+            },
+
+            nodes: {
+                shape: "dot",
+                scaling: {
+                    min: 5,
+                    max: 35
+                }
+            },
+
+            edges: {
+                smooth: false
+            }
+
+        }
+    );
+
+    networks[type] = network;
+
+    // Setelah layout stabil, matikan physics agar graf tidak bergerak
+    // ketika node disembunyikan / ditampilkan kembali.
+    network.once("stabilizationIterationsDone", () => {
+        network.setOptions({ physics: { enabled: false } });
+    });
+
+    // -------------------------------------------------
+    // Fokus node: tampilkan node terpilih + tetangganya
+    // -------------------------------------------------
+    let focusedId = null;
+
+    container.style.position = "relative";
+
+    const backButton = document.createElement("button");
+    backButton.type = "button";
+    backButton.textContent = "← Tampilkan Semua";
+    backButton.style.cssText = [
+        "position:absolute",
+        "top:12px",
+        "left:12px",
+        "z-index:10",
+        "display:none",
+        "padding:8px 14px",
+        "border:1px solid #ced4da",
+        "border-radius:7px",
+        "background:#ffffff",
+        "color:#212529",
+        "font-size:13px",
+        "font-weight:600",
+        "cursor:pointer",
+        "box-shadow:0 2px 8px rgba(0,0,0,.15)"
+    ].join(";");
+    container.appendChild(backButton);
+
+    function showAll() {
+
+        focusedId = null;
+
+        nodesData.update(
+            nodesData.getIds().map(id => ({ id: id, hidden: false }))
+        );
+
+        edgesData.update(
+            edgesData.getIds().map(id => ({ id: id, hidden: false }))
+        );
+
+        network.unselectAll();
+        backButton.style.display = "none";
+
+        network.fit({
+            animation: { duration: 400, easingFunction: "easeInOutQuad" }
+        });
+
+    }
+
+    function focusNode(id) {
+
+        focusedId = id;
+
+        // Hitung tetangga langsung dari data edge (termasuk edge yang disembunyikan)
+        const visibleIds = new Set([id]);
+
+        edgesData.forEach(edge => {
+            if (edge.from === id) visibleIds.add(edge.to);
+            if (edge.to === id) visibleIds.add(edge.from);
+        });
+
+        nodesData.update(
+            nodesData.getIds().map(nodeId => ({
+                id: nodeId,
+                hidden: !visibleIds.has(nodeId)
+            }))
+        );
+
+        edgesData.update(
+            edgesData.get().map(edge => ({
+                id: edge.id,
+                hidden: !(visibleIds.has(edge.from) && visibleIds.has(edge.to))
+            }))
+        );
+
+        network.selectNodes([id]);
+        backButton.style.display = "block";
+
+        network.fit({
+            nodes: Array.from(visibleIds),
+            animation: { duration: 400, easingFunction: "easeInOutQuad" }
+        });
+
+    }
+
+    backButton.addEventListener("click", showAll);
+
+    network.on("click", params => {
+
+        // Klik area kosong -> tampilkan semua lagi
+        if (!params.nodes.length) {
+            if (focusedId !== null && !params.edges.length) showAll();
+            return;
+        }
+
+        const id = params.nodes[0];
+
+        // Klik node yang sama sekali lagi -> tampilkan semua lagi
+        if (focusedId === id) {
+            showAll();
+            return;
+        }
+
+        focusNode(id);
+
+        const node = source.nodes.find(
+            item => item.id === id
+        );
+
+        if (!node) return;
+
+        const html = `
+            <p><b>${escapeHTML(node.l)}</b></p>
+            <p>${escapeHTML(node.t)}</p>
+
+            <div class="metric">
+                <span>Bobot</span>
+                <strong>${node.w}</strong>
+            </div>
+
+            <div class="metric">
+                <span>Degree</span>
+                <strong>${node.d}</strong>
+            </div>
+
+            <div class="metric">
+                <span>Betweenness</span>
+                <strong>${node.b}</strong>
+            </div>
+
+            <div class="metric">
+                <span>Klaster</span>
+                <strong>${node.c + 1}</strong>
+            </div>
+        `;
+
+        document.getElementById(cfg.info).innerHTML = html;
+
+    });
+
+}
+
+// =====================================================
+// NETWORK FILTERS
+// =====================================================
+
+["kos", "sit", "kop", "kw", "au"].forEach(type => {
+
+    const cfg = networkConfig[type];
+
+    if (cfg.search) {
+
+        document.getElementById(cfg.search)
+            .addEventListener("input", () => {
+
+                renderNetwork(type);
+
+            });
+
+    }
+
+    if (cfg.labels) {
+
+        document.getElementById(cfg.labels)
+            .addEventListener("change", () => {
+
+                renderNetwork(type);
+
+            });
+
+    }
+
+    if (cfg.minimum) {
+
+        document.getElementById(cfg.minimum)
+            .addEventListener("input", event => {
+
+                document.getElementById(cfg.minimumValue)
+                    .textContent = event.target.value;
+
+                renderNetwork(type);
+
+            });
+
+    }
+
+});
+
+// Hanya sitasi internal
+
+
+// Simpan salinan jaringan sitasi asli
+let originalSit = null;
+
+function initializeCitationFilter() {
+
+    if (!DATA) return;
+
+    originalSit = JSON.parse(
+        JSON.stringify(DATA.sit)
+    );
+
+}
+
+document.getElementById("sitInternal")
+    .addEventListener("change", event => {
+
+        if (!DATA) return;
+
+        if (!originalSit) {
+            initializeCitationFilter();
+        }
+
+        if (event.target.checked) {
+
+            DATA.sit = JSON.parse(
+                JSON.stringify(originalSit)
+            );
+
+            const allowed = new Set(
+                DATA.sit.nodes
+                    .filter(node => node.y === 1)
+                    .map(node => node.id)
+            );
+
+            DATA.sit.nodes = DATA.sit.nodes.filter(
+                node => node.y === 1
+            );
+
+            DATA.sit.edges = DATA.sit.edges.filter(
+                edge => allowed.has(edge[0]) &&
+                        allowed.has(edge[1])
+            );
+
+        } else {
+
+            DATA.sit = JSON.parse(
+                JSON.stringify(originalSit)
+            );
+
+        }
+
+        renderNetwork("sit");
+
+    });
+
+// =====================================================
+// TABLE
+// =====================================================
+
+function renderTable() {
+
+    tableRows = DATA.tab || [];
+
+    displayTable();
+
+}
+
+function displayTable() {
+
+    const query = document.getElementById("tableSearch")
+        .value.toLowerCase();
+
+    const filtered = tableRows.filter(row => {
+
+        return (
+            row.a.toLowerCase().includes(query) ||
+            row.b.toLowerCase().includes(query) ||
+            row.ta.toLowerCase().includes(query) ||
+            row.tb.toLowerCase().includes(query)
+        );
+
+    });
+
+    filtered.sort((a, b) => {
+
+        let first = a[sortKey];
+        let second = b[sortKey];
+
+        if (typeof first === "string") {
+            first = first.toLowerCase();
+            second = second.toLowerCase();
+        }
+
+        if (first < second) return -sortDirection;
+        if (first > second) return sortDirection;
+
+        return 0;
+
+    });
+
+    const body = document.getElementById("tableBody");
+
+    if (!filtered.length) {
+
+        body.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty-state">
+                    Tidak ada data yang ditemukan.
+                </td>
+            </tr>
+        `;
+
+        return;
+
+    }
+
+    const max = Math.max(
+        ...filtered.map(row => row.weight),
+        1
+    );
+
+    body.innerHTML = filtered.map((row, index) => {
+
+        const width = row.weight / max * 100;
+
+        return `
+
+        <tr>
+
+            <td>${index + 1}</td>
+
+            <td>
+                <b>${escapeHTML(row.a)}</b>
+                <span class="ref-title">
+                    ${escapeHTML(row.ta)}
+                </span>
+            </td>
+
+            <td>
+                <b>${escapeHTML(row.b)}</b>
+                <span class="ref-title">
+                    ${escapeHTML(row.tb)}
+                </span>
+            </td>
+
+            <td>
+                <span
+                    class="bar"
+                    style="width:${width}px"
+                ></span>
+                ${row.weight}
+            </td>
+
+            <td>${row.cosine.toFixed(4)}</td>
+
+        </tr>
+
+        `;
+
+    }).join("");
+
+}
+
+document.getElementById("tableSearch")
+    .addEventListener("input", displayTable);
+
+function sortTable(key) {
+
+    if (sortKey === key) {
+        sortDirection *= -1;
+    } else {
+        sortKey = key;
+        sortDirection = -1;
+    }
+
+    displayTable();
+
+}
+
+// =====================================================
+// SECURITY
+// =====================================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]
+    );
+
+}
+
+</script>
+
+</body>
+</html>

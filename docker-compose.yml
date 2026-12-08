@@ -1,0 +1,47 @@
+
+services:
+
+  # Aplikasi Journal Crawling
+  journal:
+    build:
+      context: ./journal-crawling
+      dockerfile: Dockerfile
+    container_name: uas-ppw-journal
+    expose:
+      - "5000"
+    restart: unless-stopped
+    volumes:
+      - ./journal-crawling/uploads:/app/uploads
+    networks:
+      - uas-ppw-network
+
+  # Aplikasi Web Crawling
+  web:
+    build:
+      context: ./web-crawling
+      dockerfile: Dockerfile
+    container_name: uas-ppw-web
+    expose:
+      - "5000"
+    restart: unless-stopped
+    networks:
+      - uas-ppw-network
+
+  # Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: uas-ppw-nginx
+    ports:
+      - "9027:5000"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - journal
+      - web
+    restart: unless-stopped
+    networks:
+      - uas-ppw-network
+
+networks:
+  uas-ppw-network:
+    driver: bridge

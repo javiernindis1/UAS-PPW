@@ -1,0 +1,26 @@
+
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.venv/
+venv/
+env/
+
+.git/
+.gitignore
+
+.idea/
+.vscode/
+
+uploads/*
+hasil_slr/
+*.zip
+*.log
+
+.DS_Store
+
+journal-crawling/uploads/
+"@ | Set-Content .gitignore
+Remove-Item journal-crawling\.gitignore
